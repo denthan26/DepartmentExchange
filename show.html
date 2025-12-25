@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>部门兑换 - 展示页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            padding: 16px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* 空数据提示 */
+        .empty-tip {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 40px 0;
+        }
+
+        /* 区域标题 */
+        .section-title {
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+            margin: 20px 0 12px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        /* 1. 最上方：归一化兑换物品 + 数量调整区域 */
+        .top-area {
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        .normalized-goods {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 8px 0;
+            margin-bottom: 12px;
+        }
+
+        .normalized-item {
+            padding: 8px 12px;
+            background-color: #f0f9ff;
+            border: 1px solid #165DFF;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #165DFF;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .normalized-item.active {
+            background-color: #165DFF;
+            color: white;
+        }
+
+        /* 数量调整区域（移至顶部） */
+        .count-adjust-area {
+            padding: 10px;
+            background-color: white;
+            border-radius: 6px;
+            border: 1px solid #eee;
+            display: none;
+        }
+
+        .adjust-title {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .count-adjust-btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .adjust-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            background-color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .plus-btn {
+            color: #00B42A;
+            border-color: #00B42A;
+        }
+
+        .plus-btn:hover {
+            background-color: #00B42A;
+            color: white;
+        }
+
+        .minus-btn {
+            color: #f53f3f;
+            border-color: #f53f3f;
+        }
+
+        .minus-btn:hover {
+            background-color: #f53f3f;
+            color: white;
+        }
+
+        .current-count {
+            font-size: 16px;
+            color: #333;
+            display: flex;
+            align-items: center;
+        }
+
+        /* 2. 中间：选中物品详情 */
+        .selected-goods-list {
+            margin: 10px 0;
+        }
+
+        .selected-goods-item {
+            padding: 12px;
+            border: 1px solid #f0f0f0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        /* 数量足够时高亮样式 */
+        .selected-goods-item.enough {
+            background-color: #f0fff4;
+            border-color: #00B42A;
+            box-shadow: 0 0 8px rgba(0, 180, 42, 0.1);
+        }
+
+        .selected-goods-item.enough .selected-goods-name {
+            color: #00B42A;
+            font-weight: 600;
+        }
+
+        /* 数量足够标签 */
+        .enough-tag {
+            display: inline-block;
+            padding: 2px 6px;
+            background-color: #00B42A;
+            color: white;
+            font-size: 12px;
+            border-radius: 4px;
+            margin-left: 8px;
+        }
+
+        .selected-goods-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .selected-goods-name {
+            font-size: 15px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .delete-goods-btn {
+            font-size: 14px;
+            color: #f53f3f;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+        }
+
+        .selected-goods-need {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        /* 单个所需物品高亮 */
+        .need-item-enough {
+            color: #00B42A;
+            font-weight: 500;
+        }
+
+        .selected-goods-count {
+            font-size: 13px;
+            color: #888;
+        }
+
+        /* 提示弹窗 */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+            z-index: 999;
+        }
+
+        /* 适配小屏手机 */
+        @media (max-width: 375px) {
+            .container {
+                padding: 16px;
+            }
+
+            .normalized-item {
+                padding: 6px 10px;
+                font-size: 13px;
+            }
+
+            .selected-goods-item {
+                padding: 10px;
+            }
+
+            .adjust-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+
+            .top-area {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>兑换物品展示</h1>
+
+        <!-- 空数据提示 -->
+        <div class="empty-tip" id="emptyTip">暂未选择任何兑换物品，请先去编辑页添加</div>
+
+        <!-- 1. 最上方：归一化兑换物品 + 数量调整区域 -->
+        <div class="section-title" id="normalizedTitle" style="display: none;">兑换所需物品（归一化）</div>
+        <div class="top-area" id="topArea" style="display: none;">
+            <!-- 归一化物品列表 -->
+            <div class="normalized-goods" id="normalizedGoods"></div>
+
+            <!-- 数量调整区域（移至顶部） -->
+            <div class="count-adjust-area" id="countAdjustArea">
+                <div class="adjust-title" id="adjustTitle">调整【物品名称】数量</div>
+                <div class="count-adjust-btn-group">
+                    <button type="button" class="adjust-btn minus-btn" onclick="adjustCount(-1)">-</button>
+                    <span class="current-count" id="currentCount">0</span>
+                    <button type="button" class="adjust-btn plus-btn" onclick="adjustCount(1)">+</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 中间：选中物品详情 -->
+        <div class="section-title" id="selectedTitle" style="display: none;">已选兑换物品</div>
+        <div class="selected-goods-list" id="selectedGoodsList"></div>
+    </div>
+
+    <!-- 提示弹窗 -->
+    <div class="toast" id="toast"></div>
+
+    <a href="upload.html">上传</a><br>
+    <a href="edit.html">编辑</a><br>
+
+    <script>
+        // 存储键名定义
+        const SELECTED_STORAGE_KEY = 'selected_exchange_goods'; // 选中物品存储键名
+        const GOODS_COUNT_KEY = 'exchange_goods_count'; // 兑换物品数量存储键名
+
+        // 全局变量：当前选中的归一化物品
+        let currentNormalizedGoods = '';
+        // 兑换物品数量缓存（避免频繁读取LocalStorage）
+        let goodsCountCache = {};
+
+        // 显示提示弹窗
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2000);
+        }
+
+        // 从LocalStorage获取选中的物品列表
+        function getSelectedGoodsList() {
+            const list = localStorage.getItem(SELECTED_STORAGE_KEY);
+            return list ? JSON.parse(list) : [];
+        }
+
+        // 从LocalStorage获取兑换物品数量
+        function getGoodsCount() {
+            const count = localStorage.getItem(GOODS_COUNT_KEY);
+            goodsCountCache = count ? JSON.parse(count) : {};
+            return goodsCountCache;
+        }
+
+        // 保存兑换物品数量到LocalStorage
+        function saveGoodsCount() {
+            localStorage.setItem(GOODS_COUNT_KEY, JSON.stringify(goodsCountCache));
+        }
+
+        // 生成归一化兑换所需物品列表
+        function getNormalizedNeedGoods() {
+            const selectedList = getSelectedGoodsList();
+            const normalizedMap = {};
+
+            // 遍历所有选中物品，收集所需物品（去重）
+            selectedList.forEach(goods => {
+                goods.needGoodsList.forEach(item => {
+                    normalizedMap[item.name] = true; // 用对象去重
+                });
+            });
+
+            // 转换为数组返回
+            return Object.keys(normalizedMap);
+        }
+
+        // 渲染归一化兑换物品区域
+        function renderNormalizedGoods() {
+            const normalizedList = getNormalizedNeedGoods();
+            const normalizedEl = document.getElementById('normalizedGoods');
+            const normalizedTitle = document.getElementById('normalizedTitle');
+            const emptyTip = document.getElementById('emptyTip');
+            const topArea = document.getElementById('topArea');
+
+            // 无数据时隐藏标题和区域
+            if (normalizedList.length === 0) {
+                normalizedTitle.style.display = 'none';
+                topArea.style.display = 'none';
+                normalizedEl.innerHTML = '';
+                return;
+            }
+
+            // 显示标题和顶部区域，渲染归一化物品
+            normalizedTitle.style.display = 'block';
+            topArea.style.display = 'block';
+            let normalizedHtml = '';
+            normalizedList.forEach(goodsName => {
+                // 获取该物品当前数量（默认0）
+                const count = goodsCountCache[goodsName] || 0;
+                normalizedHtml += `
+          <div class="normalized-item" data-name="${goodsName}" onclick="selectNormalizedGoods('${goodsName}')">
+            ${goodsName}（当前：${count}）
+          </div>
+        `;
+            });
+            normalizedEl.innerHTML = normalizedHtml;
+
+            // 隐藏空提示
+            emptyTip.style.display = 'none';
+        }
+
+        // 判断单个物品是否兑换条件满足（所有所需物品数量≥需要数量）
+        function isGoodsEnough(goods) {
+            if (!goods || !goods.needGoodsList) return false;
+            // 遍历所有所需物品，只要有一个数量不足，就返回false
+            for (let item of goods.needGoodsList) {
+                const haveCount = goodsCountCache[item.name] || 0;
+                if (haveCount < item.count) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // 渲染选中物品详情区域（数量足够高亮）
+        function renderSelectedGoods() {
+            const selectedList = getSelectedGoodsList();
+            const selectedEl = document.getElementById('selectedGoodsList');
+            const selectedTitle = document.getElementById('selectedTitle');
+            const emptyTip = document.getElementById('emptyTip');
+
+            // 无数据时显示空提示、隐藏标题
+            if (selectedList.length === 0) {
+                emptyTip.style.display = 'block';
+                selectedTitle.style.display = 'none';
+                selectedEl.innerHTML = '';
+                // 隐藏数量调整区域
+                document.getElementById('countAdjustArea').style.display = 'none';
+                return;
+            }
+
+            // 显示标题，渲染选中物品
+            selectedTitle.style.display = 'block';
+            let selectedHtml = '';
+
+            selectedList.forEach(goods => {
+                // 判断当前物品是否数量足够
+                const goodsEnough = isGoodsEnough(goods);
+                // 拼接所需物品及已有数量（单个物品数量足够也高亮）
+                let needHtml = '';
+                goods.needGoodsList.forEach(item => {
+                    const haveCount = goodsCountCache[item.name] || 0;
+                    const itemEnough = haveCount >= item.count;
+                    // 单个所需物品足够则添加高亮类
+                    needHtml += `<span class="${itemEnough ? 'need-item-enough' : ''}">${item.name}（需${item.count}，已有${haveCount}）</span>，`;
+                });
+                needHtml = needHtml.slice(0, -1); // 移除最后一个逗号
+
+                // 拼接物品项HTML（数量足够则添加enough类）
+                selectedHtml += `
+          <div class="selected-goods-item ${goodsEnough ? 'enough' : ''}" data-id="${goods.id}">
+            <div class="selected-goods-header">
+              <span class="selected-goods-name">
+                ${goods.goodsName}
+                ${goodsEnough ? '<span class="enough-tag">数量足够</span>' : ''}
+              </span>
+              <button type="button" class="delete-goods-btn" onclick="deleteSelectedGoods(${goods.id})">删除</button>
+            </div>
+            <div class="selected-goods-need">兑换所需：${needHtml}</div>
+            <div class="selected-goods-count">来源：${goods.source}</div>
+          </div>
+        `;
+            });
+
+            selectedEl.innerHTML = selectedHtml;
+        }
+
+        // 选中归一化物品（显示数量调整区域）
+        function selectNormalizedGoods(goodsName) {
+            currentNormalizedGoods = goodsName;
+            const adjustArea = document.getElementById('countAdjustArea');
+            const adjustTitle = document.getElementById('adjustTitle');
+            const currentCount = document.getElementById('currentCount');
+
+            // 更新调整标题和当前数量
+            adjustTitle.textContent = `调整【${goodsName}】数量`;
+            currentCount.textContent = goodsCountCache[goodsName] || 0;
+
+            // 显示调整区域，并高亮当前选中的归一化物品
+            adjustArea.style.display = 'block';
+            // 移除所有active样式
+            document.querySelectorAll('.normalized-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            // 给当前选中的添加active
+            document.querySelector(`.normalized-item[data-name="${goodsName}"]`).classList.add('active');
+        }
+
+        // 调整物品数量（+/-）
+        function adjustCount(step) {
+            if (!currentNormalizedGoods) {
+                showToast('请先选择要调整的物品');
+                return;
+            }
+
+            // 获取当前数量，计算新数量（不能小于0）
+            let currentCount = goodsCountCache[currentNormalizedGoods] || 0;
+            const newCount = Math.max(0, currentCount + step);
+
+            // 更新缓存和页面显示
+            goodsCountCache[currentNormalizedGoods] = newCount;
+            document.getElementById('currentCount').textContent = newCount;
+
+            // 保存到LocalStorage
+            saveGoodsCount();
+
+            // 重新渲染所有区域（更新数量显示和高亮状态）
+            renderNormalizedGoods();
+            renderSelectedGoods();
+
+            // 提示
+            const msg = step > 0 ? `【${currentNormalizedGoods}】数量+1` : `【${currentNormalizedGoods}】数量-1`;
+            showToast(msg);
+        }
+
+        // 删除选中的物品
+        function deleteSelectedGoods(goodsId) {
+            let selectedList = getSelectedGoodsList();
+            // 过滤掉要删除的物品
+            selectedList = selectedList.filter(item => item.id !== goodsId);
+            // 保存到LocalStorage
+            localStorage.setItem(SELECTED_STORAGE_KEY, JSON.stringify(selectedList));
+            showToast('物品已删除');
+
+            // 重新渲染所有区域
+            getGoodsCount(); // 刷新数量缓存
+            renderNormalizedGoods();
+            renderSelectedGoods();
+
+            // 如果删除后无选中物品，清空数量调整区域
+            if (selectedList.length === 0) {
+                document.getElementById('countAdjustArea').style.display = 'none';
+                currentNormalizedGoods = '';
+            }
+        }
+
+        // 初始化页面
+        function initPage() {
+            // 初始化数量缓存
+            getGoodsCount();
+            // 渲染归一化区域
+            renderNormalizedGoods();
+            // 渲染选中物品区域
+            renderSelectedGoods();
+        }
+
+        // 页面加载时初始化
+        window.onload = function () {
+            initPage();
+        };
+    </script>
+</body>
+
+</html>

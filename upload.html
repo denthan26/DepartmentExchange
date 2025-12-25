@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>部门兑换 - 上传页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            padding: 16px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: #165DFF;
+        }
+
+        .required {
+            color: #f53f3f;
+        }
+
+        /* 兑换所需物品区域 */
+        .exchange-items {
+            border: 1px dashed #ddd;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .exchange-items h3 {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .item-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .item-row input {
+            flex: 1;
+        }
+
+        .item-row .delete-btn {
+            width: 40px;
+            height: 40px;
+            background-color: #fef2f2;
+            color: #f53f3f;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .add-item-btn {
+            width: 100%;
+            padding: 10px;
+            background-color: #f0f9ff;
+            color: #165DFF;
+            border: 1px dashed #165DFF;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        /* 提交按钮 */
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background-color: #165DFF;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .submit-btn:hover {
+            background-color: #0E48D9;
+        }
+
+        /* 提示弹窗 */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+            z-index: 999;
+        }
+
+        /* 适配小屏手机 */
+        @media (max-width: 375px) {
+            .container {
+                padding: 16px;
+            }
+
+            input,
+            .delete-btn,
+            .add-item-btn,
+            .submit-btn {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>物品兑换信息上传</h1>
+
+        <!-- 表单区域 -->
+        <form id="uploadForm">
+            <!-- 来源 -->
+            <div class="form-group">
+                <label for="source"><span class="required">*</span> 来源</label>
+                <input type="text" id="source" placeholder="请输入来源（如：XX部门/XX项目）" required>
+            </div>
+
+            <!-- 物品名称 -->
+            <div class="form-group">
+                <label for="goodsName"><span class="required">*</span> 物品名称</label>
+                <input type="text" id="goodsName" placeholder="请输入待兑换物品名称" required>
+            </div>
+
+            <!-- 兑换所需物品 -->
+            <div class="exchange-items">
+                <h3><span class="required">*</span> 兑换所需物品及其数量</h3>
+                <div class="item-rows">
+                    <!-- 初始一行输入框 -->
+                    <div class="item-row">
+                        <input type="text" class="need-goods" placeholder="所需物品名称" required>
+                        <input type="number" class="need-count" placeholder="数量" min="1" required>
+                        <button type="button" class="delete-btn" onclick="deleteItemRow(this)">-</button>
+                    </div>
+                </div>
+                <button type="button" class="add-item-btn" onclick="addItemRow()">+ 添加所需物品</button>
+            </div>
+
+            <!-- 提交按钮 -->
+            <button type="submit" class="submit-btn">保存兑换信息</button>
+        </form>
+    </div>
+
+    <!-- 提示弹窗 -->
+    <div class="toast" id="toast"></div>
+
+    <a href="edit.html">编辑页</a><br>
+    <a href="show.html">展示页</a>
+
+    <script>
+        // 存储键名
+        const STORAGE_KEY = 'exchange_goods_list';
+
+        // 添加一行所需物品输入框
+        function addItemRow() {
+            const itemRows = document.querySelector('.item-rows');
+            const newRow = document.createElement('div');
+            newRow.className = 'item-row';
+            newRow.innerHTML = `
+        <input type="text" class="need-goods" placeholder="所需物品名称" required>
+        <input type="number" class="need-count" placeholder="数量" min="1" required>
+        <button type="button" class="delete-btn" onclick="deleteItemRow(this)">-</button>
+      `;
+            itemRows.appendChild(newRow);
+        }
+
+        // 删除一行所需物品输入框
+        function deleteItemRow(btn) {
+            const rows = document.querySelectorAll('.item-row');
+            // 至少保留一行
+            if (rows.length > 1) {
+                btn.parentElement.remove();
+            } else {
+                showToast('至少保留一行所需物品信息');
+            }
+        }
+
+        // 显示提示弹窗
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2000);
+        }
+
+        // 从LocalStorage获取已有数据
+        function getGoodsList() {
+            const list = localStorage.getItem(STORAGE_KEY);
+            return list ? JSON.parse(list) : [];
+        }
+
+        // 表单提交处理
+        document.getElementById('uploadForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            // 获取基础信息
+            const source = document.getElementById('source').value.trim();
+            const goodsName = document.getElementById('goodsName').value.trim();
+
+            // 获取所需物品列表
+            const needGoodsList = [];
+            const itemRows = document.querySelectorAll('.item-row');
+            let hasEmpty = false;
+
+            itemRows.forEach(row => {
+                const needGoods = row.querySelector('.need-goods').value.trim();
+                const needCount = row.querySelector('.need-count').value.trim();
+
+                if (!needGoods || !needCount) {
+                    hasEmpty = true;
+                    return;
+                }
+
+                needGoodsList.push({
+                    name: needGoods,
+                    count: parseInt(needCount)
+                });
+            });
+
+            // 校验必填项
+            if (hasEmpty) {
+                showToast('请填写完整所需物品名称和数量');
+                return;
+            }
+
+            // 组装数据
+            const goodsData = {
+                id: Date.now(), // 唯一标识（时间戳）
+                source,
+                goodsName,
+                needGoodsList
+            };
+
+            // 存储到LocalStorage
+            const goodsList = getGoodsList();
+            goodsList.push(goodsData);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(goodsList));
+
+            // 提示并重置表单
+            showToast('保存成功！');
+            this.reset();
+            // 重置所需物品为初始一行
+            const itemRowsContainer = document.querySelector('.item-rows');
+            itemRowsContainer.innerHTML = `
+        <div class="item-row">
+          <input type="text" class="need-goods" placeholder="所需物品名称" required>
+          <input type="number" class="need-count" placeholder="数量" min="1" required>
+          <button type="button" class="delete-btn" onclick="deleteItemRow(this)">-</button>
+        </div>
+      `;
+        });
+    </script>
+</body>
+
+</html>
